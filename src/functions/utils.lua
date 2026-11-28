@@ -94,6 +94,7 @@ function RerollSurplus.defer(func, args) -- Stealing this one from Emma holy mol
     end,
     blocking = args.blocking or true,
     blockable = args.blockable or false,
+    timer = args.timer
   }), args.queue)
 end
 

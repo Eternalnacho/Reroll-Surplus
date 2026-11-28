@@ -1,12 +1,25 @@
 local R = RerollSurplus.UI
 
-local prompt_button_nodes = function()
+local function find_reroll_button(node, index, parent)
+  if type(node) ~= 'table' or type(node.nodes) ~= 'table' or not next(node.nodes) then return end
+
+  local config = node.config
+  if config.button == 'reroll_shop' or config.func == 'can_reroll' then
+    return node, index, parent
+  end
+
+  for i, sub_node in ipairs(node.nodes) do
+    local n, k, p = find_reroll_button(sub_node, i, node)
+    if n and k then return n, k, p end
+  end
+end
+
+local modified_reroll_button = function(reroll_node)
   local mod_sprite = Sprite(0, 0, 1, 1, SMODS.get_atlas('Surplus_modicon'))
-  return R.Col(
+  local surplus_button = R.Col(
     {
       reroll_surplus_prompt_button = true,
       padding = 0.0,
-      minw = 0.8, minh = 0.8, maxw = 0.8, maxh = 0.8,
       button = 'surplus_open_targeting_window',
       hover = true,
       shadow = true,
@@ -23,46 +36,39 @@ local prompt_button_nodes = function()
       }
     }
   )
+  return R.Row(
+    {
+      minw = 2.8,
+      maxw = 2.8,
+      padding = 0.0,
+      r = 0.15,
+      colour = G.C.DYN_UI.BOSS_MAIN,
+      outline = 0.5,
+      outline_colour = darken(G.C.GREEN, 0.5),
+      hover = true,
+      shadow = true
+    },
+    {
+      R.Col({ align = 'cl', minw = 1.4, padding = 0.0 }, { reroll_node }),
+      R.Col({ }, { surplus_button }),
+    }
+  )
 end
 
-local function reshape_shop_buttons(node)
-  if type(node) ~= 'table' or type(node.nodes) ~= 'table' then
-    return false
-  end
+local function modify_reroll_button(reroll_node, index, parent)
+  reroll_node.config.minw = 2
+  reroll_node.config.maxw = 2
+  reroll_node.config.id = 'surplus_reroll_button'
+  local new_node = modified_reroll_button(reroll_node)
+  parent.nodes[index] = new_node
 
-  local reroll_node, reroll_index
-  for index, child in ipairs(node.nodes) do
-    local config = child.config
-    if config and config.button == 'reroll_shop' then
-      reroll_node, reroll_index = child, index
-      break
-    end
-  end
-
-  if reroll_index and reroll_node then
-    reroll_node.config.minw = 1.8
-    reroll_node.config.maxw = 1.8
-    local split_row = R.Row({},
-      {
-        R.Col({ minw = 1.4, padding = 0.0 }, { reroll_node }),
-        R.Col({}),
-        R.Col({ minw = 0.8, padding = 0.0 }, { prompt_button_nodes() }),
-      })
-    node.nodes[reroll_index] = split_row
-    return true
-  end
-
-  for _, child in ipairs(node.nodes) do
-    if reshape_shop_buttons(child) then
-      return true
-    end
-  end
-  return false
+  RerollSurplus.reroll_button_modified = true
 end
 
 RerollSurplus.Hook("around", G.UIDEF, "shop", function(G_UIDEF_SHOP, ...)
   local shop = G_UIDEF_SHOP()
-  reshape_shop_buttons(shop)
+  local reroll, index, parent = find_reroll_button(shop, 1)
+  if reroll and index and parent then modify_reroll_button(reroll, index, parent) end
   return shop
 end)
 
@@ -84,5 +90,30 @@ RerollSurplus.Hook('before', UIElement, 'stop_hover', function(self)
       { shader = 'dissolve', shadow_height = 0.05 },
       { shader = 'dissolve' },
     })
+  end
+end)
+
+RerollSurplus.Hook('after', G.FUNCS, 'can_reroll', function(e)
+  if RerollSurplus.reroll_button_modified then
+    local container = e.parent.parent
+    if e.config.button ~= 'reroll_shop' then
+      container.config.outline_colour = darken(G.C.UI.BACKGROUND_INACTIVE, 0.5)
+    else
+      container.config.outline_colour = darken(G.C.GREEN, 0.5)
+    end
+  end
+end)
+
+RerollSurplus.Hook('after', G.FUNCS, 'reroll_shop', function(e)
+  if RerollSurplus.reroll_button_modified and e then
+    RerollSurplus.defer(function()
+      if not e.config.button then
+        local ba = G.GAME.bankrupt_at
+        G.GAME.bankrupt_at = -G.GAME.dollars - G.GAME.current_round.reroll_cost
+        RerollSurplus.defer(function()
+          G.GAME.bankrupt_at = ba
+        end, { delay = 0.1, blockable = true, timer = "REAL" })
+      end
+    end, { delay = 0.2, blockable = true, timer = "REAL" })
   end
 end)
