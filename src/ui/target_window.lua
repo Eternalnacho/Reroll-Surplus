@@ -37,6 +37,15 @@ RerollSurplus.UIDEF.card_searcher = function()
     RerollSurplus.UI.updateObject('RerollSurplusSearchOpts', RerollSurplus.FUNCS.card_search_pageOpts(list, page or 1))
     RerollSurplus.FUNCS.make_cards(list, page or 1)
   end
+  -- Using this additional processing to display exact matches first
+  Searcher.process_query = RerollSurplus.FUNCS.process_query
+  Searcher.get_list = function(self)
+    local result = SMODS.shallow_copy(self.list)
+    result = self:process_query(result)
+    result = self:filter_invalid(result)
+    result = self:filter_query(result)
+    return result
+  end
   RerollSurplus.defer(function() Searcher:update_list() end)
 
   local text_input = UIBox({

@@ -4,25 +4,33 @@ local util = RerollSurplus.utils
 RerollSurplus.collection_targets = {}
 -- thank you Overstock and god bless you
 local function can_reroll_into(card_key)
-  if not RerollSurplus.config.enable_auto_reroll or G.STATE ~= G.STATES.SHOP then return end
+  if G.STATE ~= G.STATES.SHOP then return end
   if G.GAME.banned_keys and G.GAME.banned_keys[card_key] then return false end
 
   local center = G.P_CENTERS[card_key]
   if not center then return false end
-  if center.no_appear_in_shop then return false end
 
+  -- Handle pool flags
   if center.yes_pool_flag and (not G.GAME.pool_flags or not G.GAME.pool_flags[center.yes_pool_flag]) then return false end
   if center.no_pool_flag and (G.GAME.pool_flags and G.GAME.pool_flags[center.no_pool_flag]) then return false end
 
   if center.set == 'Edition' and not center.in_shop then return false end
+  if center.in_pool and type(center.in_pool) == "function" and not center:in_pool() then return false end
+  if center.hidden then return false end
 
-  if ({
-        Enhanced = true,
-        Back = true,
-        Booster = true,
-        Spectral = G.GAME.spectral_rate <= 0,
-        Voucher = true
-      })[center.set] then
+  local banned_types = {
+    Enhanced = true,
+    Back = true,
+    Booster = true,
+    Voucher = true
+  }
+  -- This *should* work for modded consumeable types?
+  for _, type in ipairs(SMODS.ConsumableType.obj_buffer) do
+    if G.GAME[type:lower()..'_rate'] and G.GAME[type:lower()..'_rate'] <= 0 then
+      banned_types[type] = true
+    end
+  end
+  if banned_types[center.set] then
     return false
   end
   return true
@@ -86,11 +94,6 @@ SurplusInputManager:add_listener({ 'double_click' }, RerollSurplus.FUNCS.clear_t
 -- Search Funcs (I'm *very blatantly* ripping from TMJ here)
 RerollSurplus.FUNCS.card_search_funcs = {
   search_funcs = {
-    -- If searching for an exact set (i.e. "Planet"), show centers of the set first
-    set_matches_str = function(center)
-      local Search = RerollSurplus.ACTIVE_SEARCH
-      return center.set and Search.query:lower() == center.set:lower()
-    end,
     name_contains_str = function(center)
       local Search = RerollSurplus.ACTIVE_SEARCH
       return center.name and util.has_str(center.name, Search.query)
@@ -99,6 +102,10 @@ RerollSurplus.FUNCS.card_search_funcs = {
       local Search = RerollSurplus.ACTIVE_SEARCH
       return center.original_mod and center.original_mod.name and util.has_str(center.original_mod.name, Search.query)
           or util.has_str("vanilla", Search.query)
+    end,
+    set_contains_str = function(center)
+      local Search = RerollSurplus.ACTIVE_SEARCH
+      return center.set and util.has_str(center.set, Search.query)
     end,
     desc_contains_str = function(center)
       local Search = RerollSurplus.ACTIVE_SEARCH
@@ -122,8 +129,31 @@ RerollSurplus.FUNCS.card_search_funcs = {
   },
 
   exclude_funcs = {
-    not_no_collection = function(center) return not center.no_collection end,
-    is_valid_target = function(center) return can_reroll_into(center.key) end,
+    is_valid_target = function(center)
+      if center.surplus_filter_ex then center.surplus_filter_ex = nil; return true end
+      return can_reroll_into(center.key)
+    end,
+  },
+
+  post_processing = {
+    -- If searching for an exact set (i.e. "Planet"), show centers of the set first
+    function(center) -- : set_matches_str
+      local Search = RerollSurplus.ACTIVE_SEARCH
+      return center.set and Search.query:lower() == center.set:lower()
+    end,
+    function(center) -- : orig_mod_matches_str
+      local Search = RerollSurplus.ACTIVE_SEARCH
+      return center.original_mod and center.original_mod.name and Search.query:lower() == center.original_mod.name:lower()
+    end,
+    function(center) -- : name_matches_str
+      local Search = RerollSurplus.ACTIVE_SEARCH
+      local description = G.localization.descriptions[center.set][center.key]
+      if description then
+        local name = description.name
+        local name_cleaned = type(name) == "table" and util.tableToString(name, '') or name
+        return Search.query:lower() == name_cleaned:lower()
+      end
+    end,
   }
 }
 
@@ -151,4 +181,18 @@ function RerollSurplus.FUNCS.process_centers()
       end
     end
   end
+end
+
+RerollSurplus.FUNCS.process_query = function(Search, list)
+  local res = {}
+  if Search.query == '' then return list end
+  for _, func in ipairs(RerollSurplus.FUNCS.card_search_funcs.post_processing) do
+    for _, item in ipairs(list) do
+      if func(item) then item.surplus_filter_ex = true; res[#res+1] = item end
+    end
+  end
+  RerollSurplus.utils.for_each(list, function(item)
+    if not util.contains(res, item) then res[#res+1] = item end
+  end)
+  return res
 end
