@@ -30,10 +30,10 @@ function SMODS.current_mod.config_tab()
                     align = 'cr',
                     w = 0, h = 0,
                     active_colour = R.C.buttons,
-                    label = 'Enable Auto Reroll?',
-                    callback = RerollSurplus.UI.update_config,
+                    label = 'Change Reroll Button?',
+                    callback = RerollSurplus.UI.check_shop_button,
                     ref_table = RerollSurplus.config,
-                    ref_value = 'enable_auto_reroll'
+                    ref_value = 'change_reroll_button'
                   })
                 }},
                 R.Row { align = 'cr', nodes = {
@@ -41,7 +41,7 @@ function SMODS.current_mod.config_tab()
                     align = 'cr',
                     w = 0,
                     label = 'Skip Reroll Animations?',
-                    active_colour = RerollSurplus.config.enable_auto_reroll and R.C.buttons or R.C.inactive,
+                    active_colour = R.C.buttons,
                     ref_table = RerollSurplus.config,
                     ref_value = 'skip_reroll_anims'
                   })
@@ -54,8 +54,8 @@ function SMODS.current_mod.config_tab()
                   R.Text { text = "Reroll Limit:  ", scale = 0.4 },
                   R.Num {
                     id = "surplus_set_reroll_limit",
-                    colour = RerollSurplus.config.enable_auto_reroll and R.C.active or R.C.inactive,
-                    hooked_colour = RerollSurplus.config.enable_auto_reroll and darken(R.C.active, 0.3) or R.C.inactive,
+                    colour = R.C.active,
+                    hooked_colour = darken(R.C.active, 0.3),
                     ref_value = "reroll_limit", default = 30,
                     prompt_text = '' .. RerollSurplus.REROLL.reroll_limit_price,
                     callback = function()
@@ -64,15 +64,12 @@ function SMODS.current_mod.config_tab()
                     end
                   },
                 }),
-                -- R.Row ({ align = 'cr', padding = 0 }, {
-                --   R.Col ({ padding = 0 }, { R.Text { ref_table = RerollSurplus.REROLL, ref_value = 'reroll_limit_price', scale = 0.4 } })
-                -- }),
                 R.Row ({ align = 'cr' }, {
                   R.Text { text = "Savings Threshold: $", scale = 0.4 },
                   R.Num {
                     id = "surplus_set_spend_limit",
-                    colour = RerollSurplus.config.enable_auto_reroll and R.C.active or R.C.inactive,
-                    hooked_colour = RerollSurplus.config.enable_auto_reroll and darken(R.C.active, 0.3) or R.C.inactive,
+                    colour = R.C.active,
+                    hooked_colour = darken(R.C.active, 0.3),
                     ref_value = "reroll_safety_threshold", default = 25,
                   }
                 })
@@ -85,11 +82,8 @@ function SMODS.current_mod.config_tab()
   })
 end
 
-function RerollSurplus.UI.update_config()
-  if RerollSurplus.targeting then
-    RerollSurplus.UI.rerender(RerollSurplus.UI.reroll_options, true)
-  else
-    G.ACTIVE_MOD_UI = SMODS.Mods["RerollSurplus"]
-    RerollSurplus.UI.rerender(create_UIBox_mods, true)
+function RerollSurplus.UI.check_shop_button()
+  if not RerollSurplus.config.change_reroll_button then
+    RerollSurplus.reroll_button_modified = false
   end
 end

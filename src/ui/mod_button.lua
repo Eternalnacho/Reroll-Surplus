@@ -67,8 +67,10 @@ end
 
 RerollSurplus.Hook("around", G.UIDEF, "shop", function(G_UIDEF_SHOP, ...)
   local shop = G_UIDEF_SHOP()
-  local reroll, index, parent = find_reroll_button(shop, 1)
-  if reroll and index and parent then modify_reroll_button(reroll, index, parent) end
+  if RerollSurplus.config.change_reroll_button then
+    local reroll, index, parent = find_reroll_button(shop, 1)
+    if reroll and index and parent then modify_reroll_button(reroll, index, parent) end
+  end
   return shop
 end)
 

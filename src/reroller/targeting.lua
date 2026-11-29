@@ -50,6 +50,8 @@ function RerollSurplus.FUNCS.auto_reroll_button(target)
     else
       G.FUNCS.surplus_open_targeting_window()
     end
+  elseif not RerollSurplus.reroll_button_modified and target.config and target.config.button == 'reroll_shop' then
+    G.FUNCS.surplus_open_targeting_window()
   end
 end
 
