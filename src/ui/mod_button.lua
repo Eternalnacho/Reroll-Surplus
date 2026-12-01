@@ -88,12 +88,10 @@ local function surplus_mod_reroll_text(e)
     for _, text in pairs({text1, text2, text3}) do
       if text then text.config.button_UIE = {config = {}} end
     end
-    e.states.hover.can = false
   else
     for _, text in pairs({text1, text2, text3}) do
       if text then text.config.button_UIE = e end
     end
-    e.states.hover.can = true
   end
 end
 
@@ -114,13 +112,31 @@ RerollSurplus.Hook('after', G.FUNCS, 'can_reroll', function(e)
     local container = e.parent.parent
     if e.config.button ~= 'reroll_shop' then
       container.config.outline_colour = darken(G.C.UI.BACKGROUND_INACTIVE, 0.5)
-      e.config.button = 'surplus_noop'
+      if not e.config.surplus_noop then e.config.button = 'surplus_noop' end
     else
       container.config.outline_colour = darken(G.C.GREEN, 0.5)
     end
     surplus_mod_reroll_text(e)
   end
 end)
+
+RerollSurplus.Hook('before', UIElement, 'hover', function(self)
+  if self.config and self.config.button == 'surplus_noop' then
+    self.config.surplus_noop = true
+    self.config.button = nil
+  end
+end)
+
+RerollSurplus.Hook('before', UIElement, 'stop_hover', function(self)
+  if self.config and self.config.surplus_noop then
+    RerollSurplus.defer(function()
+      self.config.surplus_noop = nil
+      self.config.button = 'surplus_noop'
+    end)
+  end
+end)
+
+-- Mod sprite shadow on hover
 
 RerollSurplus.Hook('before', UIElement, 'hover', function(self)
   if self.config and self.config.reroll_surplus_prompt_button then
