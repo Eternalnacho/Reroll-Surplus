@@ -1,20 +1,22 @@
 local R = RerollSurplus.UI
 
-local function find_reroll_button(node, index, parent)
-  if type(node) ~= 'table' or type(node.nodes) ~= 'table' or not next(node.nodes) then return end
+---@param it? "nodes" | "children"
+local function find_reroll_button(node, index, parent, it)
+  if not it then it = "nodes" end
+  if type(node) ~= 'table' or type(node[it]) ~= 'table' or not next(node[it]) then return end
 
   local config = node.config
   if config.button == 'reroll_shop' or config.func == 'can_reroll' then
     return node, index, parent
   end
 
-  for i, sub_node in ipairs(node.nodes) do
-    local n, k, p = find_reroll_button(sub_node, i, node)
+  for i, sub_node in ipairs(node[it]) do
+    local n, k, p = find_reroll_button(sub_node, i, node, it)
     if n and k then return n, k, p end
   end
 end
 
-local modified_reroll_button = function(reroll_node)
+local function modified_reroll_button(reroll_node)
   local mod_sprite = Sprite(0, 0, 1, 1, SMODS.get_atlas('Surplus_modicon'))
   local surplus_button = R.Col(
     {
@@ -65,13 +67,59 @@ local function modify_reroll_button(reroll_node, index, parent)
   RerollSurplus.reroll_button_modified = true
 end
 
+local function check_reroll_button()
+  local reroll_parent = G.shop:get_UIE_by_ID('next_round_button').parent
+  local reroll_button = find_reroll_button(reroll_parent, 2, nil, "children")
+  if reroll_button then
+    G.FUNCS.can_reroll(reroll_button)
+    G.shop:recalculate()
+  end
+end
+
+local function surplus_mod_reroll_text(e)
+  local text1, text2, text3
+  local text_parent = e.children and e.children[1].children
+  if text_parent then
+    text1 = text_parent[1].children and text_parent[1].children[1]
+    text2 = text_parent[2].children and text_parent[2].children[1]
+    text3 = text_parent[2].children and text_parent[2].children[2]
+  end
+  if e.config.button == 'surplus_noop' then
+    for _, text in pairs({text1, text2, text3}) do
+      if text then text.config.button_UIE = {config = {}} end
+    end
+    e.states.hover.can = false
+  else
+    for _, text in pairs({text1, text2, text3}) do
+      if text then text.config.button_UIE = e end
+    end
+    e.states.hover.can = true
+  end
+end
+
+function G.FUNCS.surplus_noop(e) end
+
 RerollSurplus.Hook("around", G.UIDEF, "shop", function(G_UIDEF_SHOP, ...)
   local shop = G_UIDEF_SHOP()
   if RerollSurplus.config.change_reroll_button then
     local reroll, index, parent = find_reroll_button(shop, 1)
     if reroll and index and parent then modify_reroll_button(reroll, index, parent) end
+    RerollSurplus.defer(check_reroll_button, {delay = 0.1})
   end
   return shop
+end)
+
+RerollSurplus.Hook('after', G.FUNCS, 'can_reroll', function(e)
+  if RerollSurplus.reroll_button_modified then
+    local container = e.parent.parent
+    if e.config.button ~= 'reroll_shop' then
+      container.config.outline_colour = darken(G.C.UI.BACKGROUND_INACTIVE, 0.5)
+      e.config.button = 'surplus_noop'
+    else
+      container.config.outline_colour = darken(G.C.GREEN, 0.5)
+    end
+    surplus_mod_reroll_text(e)
+  end
 end)
 
 RerollSurplus.Hook('before', UIElement, 'hover', function(self)
@@ -92,30 +140,5 @@ RerollSurplus.Hook('before', UIElement, 'stop_hover', function(self)
       { shader = 'dissolve', shadow_height = 0.05 },
       { shader = 'dissolve' },
     })
-  end
-end)
-
-RerollSurplus.Hook('after', G.FUNCS, 'can_reroll', function(e)
-  if RerollSurplus.reroll_button_modified then
-    local container = e.parent.parent
-    if e.config.button ~= 'reroll_shop' then
-      container.config.outline_colour = darken(G.C.UI.BACKGROUND_INACTIVE, 0.5)
-    else
-      container.config.outline_colour = darken(G.C.GREEN, 0.5)
-    end
-  end
-end)
-
-RerollSurplus.Hook('after', G.FUNCS, 'reroll_shop', function(e)
-  if RerollSurplus.reroll_button_modified and e then
-    RerollSurplus.defer(function()
-      if not e.config.button then
-        local ba = G.GAME.bankrupt_at
-        G.GAME.bankrupt_at = -G.GAME.dollars - G.GAME.current_round.reroll_cost
-        RerollSurplus.defer(function()
-          G.GAME.bankrupt_at = ba
-        end, { delay = 0.1, blockable = true, timer = "REAL" })
-      end
-    end, { delay = 0.2, blockable = true, timer = "REAL" })
   end
 end)
