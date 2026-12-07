@@ -109,11 +109,11 @@ end)
 
 RerollSurplus.Hook('after', G.FUNCS, 'can_reroll', function(e)
   if RerollSurplus.reroll_button_modified then
-    local container = e.parent.parent
-    if e.config.button ~= 'reroll_shop' then
+    local container = e.parent and e.parent.parent
+    if e.config.button ~= 'reroll_shop' and container then
       container.config.outline_colour = darken(G.C.UI.BACKGROUND_INACTIVE, 0.5)
       if not e.config.surplus_noop then e.config.button = 'surplus_noop' end
-    else
+    elseif container then
       container.config.outline_colour = darken(G.C.GREEN, 0.5)
     end
     surplus_mod_reroll_text(e)
