@@ -6,16 +6,19 @@ RerollSurplus = {
 
   config = SMODS.current_mod.config
 }
+G.E_MANAGER.queues.surplus_reroll_sim = {}
 
 -- Get directory loader
-local load_dir, load_folders = assert(SMODS.load_file("src/loader.lua"))()
+local load_dir = assert(SMODS.load_file("src/loader.lua"))()
 
 -- Load directories
 for _, path in ipairs {
-  "src/functions",
-  "src/reroller",
+  "functions",
+  "objects",
+  "reroller",
+  "ui",
 } do
-  load_dir(path)
+  load_dir(path, "src/")
 end
 
 -- Load config page
