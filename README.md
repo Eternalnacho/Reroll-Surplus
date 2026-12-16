@@ -8,7 +8,7 @@ Additionally, if you don't like the UI, you can disable it and use the regular r
 
 
 Reroller UI contains a card search adapted from Too Many Jokers and allows for searching by
-- Name (i.e. "Zany Joker", "Triboulet")
-- Set (i.e. "Planet", "Tarot")
+- Name (i.e. "Zany Joker", "Triboulet", "Negative")
+- Set (i.e. "Planet", "Tarot", "Edition")
 - Mod (use "Vanilla" for non-modded content)
 - Description (if the word appears in the joker's description, i.e. "destroy", "create", "gold card" )
