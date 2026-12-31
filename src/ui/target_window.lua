@@ -41,6 +41,13 @@ RerollSurplus.UIDEF.card_searcher = function()
   Searcher.process_query = RerollSurplus.FUNCS.process_query
   Searcher.get_list = function(self)
     local result = SMODS.shallow_copy(self.list)
+    if G.GAME['playing_card_rate'] > 0 then
+      for k, v in pairs(G.P_CARDS) do
+        local fake_center = SMODS.shallow_copy(v)
+        fake_center.surplus_playing_card = k
+        table.insert(result, fake_center)
+      end
+    end
     result = self:process_query(result)
     result = self:filter_invalid(result)
     result = self:filter_query(result)
@@ -176,11 +183,12 @@ local get_list_display = function()
   for i = 1, #RerollSurplus.collection_targets do
     -- Get localization entry if exists, if not use name or original key
     local key = RerollSurplus.collection_targets[i]
-    
-    local loc_target = G.localization.descriptions[G.P_CENTERS[key].set][key]
+    local loc_target = G.localization.descriptions[G.P_CENTERS[key].set]
+                   and G.localization.descriptions[G.P_CENTERS[key].set][key]
                    and G.localization.descriptions[G.P_CENTERS[key].set][key].name
     local target = loc_target or G.P_CENTERS[key].name or G.P_CENTERS[key].original_key
 
+    if key == 'c_base' then target = 'Playing Card' end
     -- Clean up any formatting in the target string
     target = util.clean_loc_str(target)
     target = string.gsub(target, '(%l)(%u)', '%1 %2')
@@ -267,7 +275,6 @@ function RerollSurplus.FUNCS.make_cards(list, page)
 
       if center and center.key then
         local used_jokers = copy_table(G.GAME.used_jokers)
-        
         local card = RerollSurplus.utils.safe_card_from_center(center.key, RerollSurplus.result_grid[row],
           {
             silent = true,
@@ -275,7 +282,17 @@ function RerollSurplus.FUNCS.make_cards(list, page)
           }
         )
         if card then RerollSurplus.result_grid[row]:emplace(card) end
-        
+        G.GAME.used_jokers = used_jokers
+      elseif center and center.surplus_playing_card then
+        local used_jokers = copy_table(G.GAME.used_jokers)
+        local card = RerollSurplus.utils.safe_card_from_center('c_base', RerollSurplus.result_grid[row],
+          {
+            silent = true,
+            scale = { w = 0.6, h = 0.6 },
+          }
+        )
+        SMODS.change_base(card, center.suit, center.value)
+        if card then RerollSurplus.result_grid[row]:emplace(card) end
         G.GAME.used_jokers = used_jokers
       end
     end
