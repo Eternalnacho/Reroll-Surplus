@@ -183,15 +183,19 @@ local get_list_display = function()
   for i = 1, #RerollSurplus.collection_targets do
     -- Get localization entry if exists, if not use name or original key
     local key = RerollSurplus.collection_targets[i]
-    local loc_target = G.localization.descriptions[G.P_CENTERS[key].set]
-                   and G.localization.descriptions[G.P_CENTERS[key].set][key]
-                   and G.localization.descriptions[G.P_CENTERS[key].set][key].name
-    local target = loc_target or G.P_CENTERS[key].name or G.P_CENTERS[key].original_key
-
-    if key == 'c_base' then target = 'Playing Card' end
-    -- Clean up any formatting in the target string
-    target = util.clean_loc_str(target)
-    target = string.gsub(target, '(%l)(%u)', '%1 %2')
+    local target
+    if G.P_CARDS[key] then
+      target = G.P_CARDS[key].name
+    else
+      local loc_target = G.localization.descriptions[G.P_CENTERS[key].set]
+                    and G.localization.descriptions[G.P_CENTERS[key].set][key]
+                    and G.localization.descriptions[G.P_CENTERS[key].set][key].name
+      target = loc_target or G.P_CENTERS[key].name or G.P_CENTERS[key].original_key
+    
+      -- Clean up any formatting in the target string
+      target = util.clean_loc_str(target)
+      target = string.gsub(target, '(%l)(%u)', '%1 %2')
+    end
 
     -- Insert Node
     table.insert(targets_list, R.Row(

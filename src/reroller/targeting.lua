@@ -82,7 +82,7 @@ RerollSurplus.Hook("before", Card, "click", function(self)
   local is_targetable = self.area and self.area.config.collection and can_reroll_into(self.config.center_key)
                               and not util.contains(RerollSurplus.collection_targets, self.config.center_key)
   if is_targetable then
-    table.insert(RerollSurplus.collection_targets, self.config.center_key)
+    table.insert(RerollSurplus.collection_targets, self.config.card_key or self.config.center_key)
 
     if RerollSurplus.targeting then
       local def = RerollSurplus.UIDEF.reroll_targets_list("Current Targets:")

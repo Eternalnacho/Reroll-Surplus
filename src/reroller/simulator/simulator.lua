@@ -42,7 +42,7 @@ end
 function Reroller.get_next_shop_key()
   local card = create_card_for_shop(G.shop_jokers)
   -- Get relevant info from the card
-  local key = card.config.center_key
+  local key = card.config.card_key or card.config.center_key
   local edition = card.edition and card.edition.key
   -- Remove the card
   card.states.visible = nil

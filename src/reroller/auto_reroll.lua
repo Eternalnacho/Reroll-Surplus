@@ -55,7 +55,7 @@ function RerollSurplus.FUNCS.auto_reroll_event(targets)
   -- Re-call event until something stops
   RerollSurplus.defer(function()
     for _, card in pairs(G.shop_jokers.cards) do
-      Reroller.key_queue[#Reroller.key_queue+1] = card.config.center_key
+      Reroller.key_queue[#Reroller.key_queue+1] = card.config.card_key or card.config.center_key
       if card.edition then Reroller.edition_flags[card.edition.key] = true end
     end
     RerollSurplus.FUNCS.auto_reroll_event(RerollSurplus.collection_targets)
