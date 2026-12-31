@@ -30,6 +30,9 @@ local function can_reroll_into(card_key)
       banned_types[type] = true
     end
   end
+  if G.GAME['playing_card_rate'] <= 0 then
+    banned_types['Default'] = true
+  end
   if banned_types[center.set] then
     return false
   end
@@ -79,7 +82,7 @@ RerollSurplus.Hook("before", Card, "click", function(self)
   local is_targetable = self.area and self.area.config.collection and can_reroll_into(self.config.center_key)
                               and not util.contains(RerollSurplus.collection_targets, self.config.center_key)
   if is_targetable then
-    table.insert(RerollSurplus.collection_targets, self.config.center_key)
+    table.insert(RerollSurplus.collection_targets, self.config.card_key or self.config.center_key)
 
     if RerollSurplus.targeting then
       local def = RerollSurplus.UIDEF.reroll_targets_list("Current Targets:")
@@ -111,7 +114,8 @@ RerollSurplus.FUNCS.card_search_funcs = {
     end,
     desc_contains_str = function(center)
       local Search = RerollSurplus.ACTIVE_SEARCH
-      local description = G.localization.descriptions[center.set][center.key]
+      local description = G.localization.descriptions[center.set]
+                      and G.localization.descriptions[center.set][center.key]
       if description then
         local name = description.name
         local name_cleaned = type(name) == "table" and util.tableToString(name, '') or name
@@ -128,11 +132,20 @@ RerollSurplus.FUNCS.card_search_funcs = {
             or text and util.has_str(text, Search.query)
       end
     end,
+    str_contains_playing_card_key = function(center)
+      local Search = RerollSurplus.ACTIVE_SEARCH
+      return center.surplus_playing_card
+        and (
+            util.has_str(center.surplus_playing_card, Search.query)
+         or util.has_str(center.name, Search.query)
+        )
+    end,
   },
 
   exclude_funcs = {
     is_valid_target = function(center)
       if center.surplus_filter_ex then center.surplus_filter_ex = nil; return true end
+      if center.surplus_playing_card then return true end
       return can_reroll_into(center.key)
     end,
   },
@@ -149,7 +162,8 @@ RerollSurplus.FUNCS.card_search_funcs = {
     end,
     function(center) -- : name_matches_str
       local Search = RerollSurplus.ACTIVE_SEARCH
-      local description = G.localization.descriptions[center.set][center.key]
+      local description = G.localization.descriptions[center.set]
+                      and G.localization.descriptions[center.set][center.key]
       if description then
         local name = description.name
         local name_cleaned = type(name) == "table" and util.tableToString(name, '') or name
@@ -160,7 +174,7 @@ RerollSurplus.FUNCS.card_search_funcs = {
 }
 
 RerollSurplus.blacklisted_pools = util.tableToHashset { "Joker", "Tag" }
-RerollSurplus.blacklisted_sets = util.tableToHashset { "Stake", "Seal", "Back", "Sleeve", "Booster", "Default" }
+RerollSurplus.blacklisted_sets = util.tableToHashset { "Stake", "Seal", "Back", "Sleeve", "Booster" }
 function RerollSurplus.FUNCS.process_centers()
   RerollSurplus.Centers = {}
   local seen = {}
