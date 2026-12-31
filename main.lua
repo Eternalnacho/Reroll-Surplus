@@ -20,6 +20,7 @@ for _, path in ipairs {
 } do
   load_dir(path, "src/")
 end
+load_dir("mod_compat", '')
 
 -- Load config page
 assert(SMODS.load_file("src/config_page.lua"))()

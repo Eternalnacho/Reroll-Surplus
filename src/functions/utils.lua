@@ -92,6 +92,7 @@ function RerollSurplus.defer(func, args) -- Stealing this one from Emma holy mol
       func()
       return true
     end,
+    no_delete = args.no_delete,
     blocking = args.blocking or true,
     blockable = args.blockable or false,
     timer = args.timer
